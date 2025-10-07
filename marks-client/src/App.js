@@ -1,35 +1,28 @@
 import React, { useState } from "react";
 import 'bootstrap/dist/css/bootstrap.min.css';
-import './App.css'; // Make sure to create this for spinner CSS
+import './App.css';
 import config from "./config";
 
-
 function App() {
+  const [studentName, setStudentName] = useState("");
   const [rollNo, setRollNo] = useState("");
-  const [exam, setExam] = useState("");
-  const [marks, setMarks] = useState({
-    "1": "", "2": "", "3": "",
-    "4a": "", "4b": "",
-    "5a": "", "5b": "",
-    "6a": "", "6b": "",
-    "7a": "", "7b": ""
-  });
+  const [subjectName, setSubjectName] = useState("");
+  const [totalCieMarks, setTotalCieMarks] = useState("");
   const [message, setMessage] = useState(null);
 
- 
   const API = config.API_URL;
-
-
-  const handleChange = (q, value) => {
-    setMarks(prev => ({ ...prev, [q]: value }));
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage(null);
 
-    if (!rollNo.trim()) {
-      setMessage({ type: "danger", text: "Roll No required" });
+    if (!studentName.trim() || !rollNo.trim() || !subjectName.trim() || !totalCieMarks.trim()) {
+      setMessage({ type: "danger", text: "All fields are required" });
+      return;
+    }
+
+    if (isNaN(totalCieMarks) || totalCieMarks < 0) {
+      setMessage({ type: "danger", text: "Total CIE marks must be a valid number" });
       return;
     }
 
@@ -37,89 +30,122 @@ function App() {
       const res = await fetch(`${API}/marks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rollNo, exam, marks })
+        body: JSON.stringify({ 
+          studentName,
+          rollNo, 
+          subjectName,
+          totalCieMarks: Number(totalCieMarks)
+        })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Save failed");
 
-      setMessage({ type: "success", text: "Saved successfully" });
+      setMessage({ type: "success", text: "Student marks saved successfully!" });
 
       // Reset form
+      setStudentName("");
       setRollNo("");
-      setExam("");
-      setMarks({
-        "1": "", "2": "", "3": "",
-        "4a": "", "4b": "",
-        "5a": "", "5b": "",
-        "6a": "", "6b": "",
-        "7a": "", "7b": ""
-      });
+      setSubjectName("");
+      setTotalCieMarks("");
     } catch (err) {
       console.error(err);
       setMessage({ type: "danger", text: err.message });
     }
   };
 
-  const questions = Object.keys(marks);
-
   return (
-    <div className="container py-4">
-      <div className="card mx-auto" style={{ maxWidth: 700 }}>
-        <div className="card-body">
-          <h4 className="card-title mb-3">Marks Entry Form</h4>
+    <div className="dark-app">
+      <div className="container py-5">
+        <div className="row justify-content-center">
+          <div className="col-lg-6 col-md-8">
+            <div className="dark-card">
+              <div className="card-header text-center">
+                <h2 className="card-title">Student CIE Marks Entry</h2>
+                <p className="card-subtitle">Continuous Internal Evaluation System</p>
+              </div>
 
-          {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
+              <div className="card-body">
+                {message && (
+                  <div className={`alert ${message.type === 'success' ? 'alert-success-dark' : 'alert-danger-dark'} mb-4`}>
+                    <i className={`fas ${message.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2`}></i>
+                    {message.text}
+                  </div>
+                )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <input
-                className="form-control"
-                placeholder="Roll Number"
-                value={rollNo}
-                onChange={(e) => setRollNo(e.target.value)}
-                required
-              />
+                <form onSubmit={handleSubmit}>
+                  <div className="form-group mb-4">
+                    <label className="form-label">
+                      <i className="fas fa-user me-2"></i>Student Name
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control dark-input"
+                      placeholder="Enter student full name"
+                      value={studentName}
+                      onChange={(e) => setStudentName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group mb-4">
+                    <label className="form-label">
+                      <i className="fas fa-id-card me-2"></i>Roll Number
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control dark-input"
+                      placeholder="Enter roll number"
+                      value={rollNo}
+                      onChange={(e) => setRollNo(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group mb-4">
+                    <label className="form-label">
+                      <i className="fas fa-book me-2"></i>Subject Name
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control dark-input"
+                      placeholder="Enter subject name"
+                      value={subjectName}
+                      onChange={(e) => setSubjectName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group mb-4">
+                    <label className="form-label">
+                      <i className="fas fa-trophy me-2"></i>Total CIE Marks
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      className="form-control dark-input"
+                      placeholder="Enter total marks obtained"
+                      value={totalCieMarks}
+                      onChange={(e) => setTotalCieMarks(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="d-grid">
+                    <button type="submit" className="btn btn-primary-dark btn-lg">
+                      <i className="fas fa-save me-2"></i>Save Student Marks
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="card-footer text-center">
+                <p className="footer-text">
+                  <i className="fas fa-copyright me-1"></i>
+                  All rights reserved © 2025 CBIT-IT @shrav-jally
+                </p>
+              </div>
             </div>
-
-            <div className="mb-3">
-              <input
-                className="form-control"
-                placeholder="Exam (optional)"
-                value={exam}
-                onChange={(e) => setExam(e.target.value)}
-              />
-            </div>
-
-            <div className="table-responsive">
-              <table className="table table-bordered">
-                <thead>
-                  <tr>
-                    {questions.map(q => <th key={q}>{q}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    {questions.map(q => (
-                      <td key={q}>
-                        <input
-                          type="number"
-                          min="0"
-                          className="form-control no-spinner"
-                          value={marks[q]}
-                          onChange={(e) => handleChange(q, e.target.value)}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <button type="submit" className="btn btn-primary">Save Marks</button>
-          </form>
-
-          <div className="mt-3">
-            <p className="text-muted"> <p>All rights reserved &#xA9; 2025 CBIT-IT @kgr.</p></p>
           </div>
         </div>
       </div>

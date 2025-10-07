@@ -21,9 +21,10 @@ mongoose.connect(MONGODB_URI, { useNewUrlParser: true, useUnifiedTopology: true 
 
 // Schema
 const markSchema = new mongoose.Schema({
+  studentName: { type: String, required: true },
   rollNo: { type: String, required: true },
-  exam: { type: String, default: "default" },
-  marks: { type: Map, of: Number },
+  subjectName: { type: String, required: true },
+  totalCieMarks: { type: Number, required: true, min: 0, max: 100 },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -32,20 +33,25 @@ const MarkEntry = mongoose.model('MarkEntry', markSchema);
 // Save marks
 app.post('/marks', async (req, res) => {
   try {
-    const { rollNo, exam, marks } = req.body;
-    if (!rollNo || !marks) return res.status(400).json({ error: "rollNo and marks required" });
-
-    // Filter empty/unattempted
-    const cleanMarks = {};
-    for (const q of Object.keys(marks)) {
-      if (marks[q] !== "" && marks[q] !== null && marks[q] !== undefined) {
-        cleanMarks[q] = Number(marks[q]);
-      }
+    const { studentName, rollNo, subjectName, totalCieMarks } = req.body;
+    
+    if (!studentName || !rollNo || !subjectName || totalCieMarks === undefined) {
+      return res.status(400).json({ error: "All fields are required" });
     }
 
-    const entry = new MarkEntry({ rollNo, exam, marks: cleanMarks });
+    if (totalCieMarks < 0 || totalCieMarks > 100) {
+      return res.status(400).json({ error: "Total CIE marks must be between 0 and 100" });
+    }
+
+    const entry = new MarkEntry({ 
+      studentName, 
+      rollNo, 
+      subjectName, 
+      totalCieMarks: Number(totalCieMarks) 
+    });
+    
     await entry.save();
-    res.json({ message: " Marks saved", entry });
+    res.json({ message: "Student marks saved successfully", entry });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
@@ -67,24 +73,34 @@ app.get('/export', adminAuth, async (req, res) => {
   try {
     const entries = await MarkEntry.find().lean();
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Marks");
-
-    const questions = ["1","2","3","4a","4b","5a","5b","6a","6b","7a","7b"];
+    const sheet = workbook.addWorksheet("Student CIE Marks");
 
     // Header row
-    sheet.addRow(["RollNo", ...questions]);
+    sheet.addRow(["Student Name", "Roll Number", "Subject Name", "Total CIE Marks", "Created At"]);
+
+    // Style header row
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '366092' } };
 
     // Data rows
     for (const e of entries) {
-      const row = [e.rollNo];
-      for (const q of questions) {
-        row.push(e.marks[q] ?? "");
-      }
-      sheet.addRow(row);
+      sheet.addRow([
+        e.studentName,
+        e.rollNo,
+        e.subjectName,
+        e.totalCieMarks,
+        new Date(e.createdAt).toLocaleDateString()
+      ]);
     }
 
+    // Auto-fit columns
+    sheet.columns.forEach(column => {
+      column.width = 20;
+    });
+
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", "attachment; filename=marks.xlsx");
+    res.setHeader("Content-Disposition", "attachment; filename=student-cie-marks.xlsx");
 
     await workbook.xlsx.write(res);
     res.end();
