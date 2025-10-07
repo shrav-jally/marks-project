@@ -13,7 +13,7 @@ app.use(express.json());
 
 // MongoDB Atlas connection
 const MONGODB_URI = process.env.MONGODB_URI || 
-  'mongodb+srv://mplab88_db_user:8aIZhGd9UOVFOM9t@cluster-cb.n1idwwq.mongodb.net/midmarks?retryWrites=true&w=majority&appName=Cluster-cb';
+  'mongodb+srv://jallepally00shravya_db_user:XwhdF4EjDcbSbnSH@cluster0.a2vgfvm.mongodb.net/midmarks?retryWrites=true&w=majority';
 
 mongoose.connect(MONGODB_URI, { useNewUrlParser: true, useUnifiedTopology: true })
   .then(() => console.log(' MongoDB connected'))
